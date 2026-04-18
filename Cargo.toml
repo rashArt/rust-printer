@@ -1,0 +1,63 @@
+[package]
+name = "rust-printer"
+version = "0.1.0"
+edition = "2021"
+authors = ["Raul Garcia"]
+description = "Minimal Windows PDF print agent — HTTP API on localhost"
+license = "MIT"
+keywords = ["printer", "pdf", "windows", "http", "api"]
+
+[[bin]]
+name = "rust-printer"
+path = "src/main.rs"
+
+[dependencies]
+# Servidor HTTP async (sin TLS — solo localhost)
+actix-web  = "4"
+actix-cors = "0.7"
+actix-rt   = "2"
+
+# Runtime async
+tokio = { version = "1", features = ["full"] }
+
+# Serialización JSON
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Decodificación base64
+base64 = "0.22"
+
+# Logging estructurado a stdout
+tracing            = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Generación de UUIDs para job_id
+uuid = { version = "1", features = ["v4"] }
+
+# Archivos temporales con cleanup automático (para fallback SumatraPDF)
+tempfile = "3"
+
+# APIs de Windows: Print Spooler y GDI
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Printing",
+    "Win32_Storage_Xps",
+] }
+
+# pdfium-render: bindings a pdfium para renderizar PDF → bitmap antes de enviar a GDI.
+# "thread_safe":   protege el acceso con un mutex (actix-web es multi-hilo).
+# "image_latest":  activa la API de bitmap compatible con la versión más reciente.
+# "pdfium_latest": activa los bindings para la versión más reciente soportada.
+pdfium-render = { version = "0.9", default-features = false, features = [
+    "thread_safe",
+    "image_latest",
+    "pdfium_latest",
+] }
+
+[build-dependencies]
+# Usados por build.rs para descargar pdfium.dll automáticamente en la compilación
+reqwest = { version = "0.12", features = ["blocking", "rustls-tls"] }
+tar     = "0.4"
+flate2  = "1"
